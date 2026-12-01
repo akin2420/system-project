@@ -1,0 +1,16 @@
+# Environment / secrets
+.env
+
+# Build output
+build/
+*.o
+*.out
+
+# Logs
+*.log
+logs/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
