@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# start.sh - Starts the Student Information System (SIS) environment.
+#
+# Steps (idempotent - safe to run multiple times):
+#   1. Load environment variables from .env
+#   2. Create the private Docker network (if missing)
+#   3. Create the named volume for PostgreSQL data (if missing)
+#   4. Start the PostgreSQL container (if not running)
+#   5. Wait until the database is ready (pg_isready)
+#   6. Build the C++ application image
+#   7. Run the application container on the same network
+#
+# NOTE: Week 1 skeleton. Steps 2-7 are implemented in Week 2.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+ENV_FILE="${PROJECT_ROOT}/.env"
+
+log() {
+    echo "[start.sh] $(date '+%Y-%m-%d %H:%M:%S') $*"
+}
+
+cleanup() {
+    local exit_code=$?
+    if [[ $exit_code -ne 0 ]]; then
+        log "ERROR: start.sh failed with exit code ${exit_code}"
+    fi
+}
+trap cleanup EXIT
+
+load_env() {
+    if [[ ! -f "$ENV_FILE" ]]; then
+        log "ERROR: ${ENV_FILE} not found. Copy .env.example to .env first."
+        exit 1
+    fi
+    set -a
+    # shellcheck source=/dev/null
+    source "$ENV_FILE"
+    set +a
+    log "Environment loaded from .env"
+}
+
+create_network() {
+    # TODO (Week 2): docker network create if it does not exist
+    log "TODO: create network ${NETWORK_NAME:-sis-net}"
+}
+
+create_volume() {
+    # TODO (Week 2): docker volume create if it does not exist
+    log "TODO: create volume ${VOLUME_NAME:-sis-pgdata}"
+}
+
+start_database() {
+    # TODO (Week 2): run postgres container with the volume and network
+    log "TODO: start PostgreSQL container ${DB_CONTAINER:-sis-db}"
+}
+
+wait_for_database() {
+    # TODO (Week 2): loop with pg_isready until the DB accepts connections
+    log "TODO: wait for database readiness (pg_isready)"
+}
+
+build_app_image() {
+    # TODO (Week 2): docker build -t "$APP_IMAGE" "$PROJECT_ROOT"
+    log "TODO: build application image ${APP_IMAGE:-sis-project-app}"
+}
+
+run_app() {
+    # TODO (Week 2): docker run the app container on the same network
+    log "TODO: run application container"
+}
+
+main() {
+    log "Starting SIS environment..."
+    load_env
+    create_network
+    create_volume
+    start_database
+    wait_for_database
+    build_app_image
+    run_app
+    log "Done."
+}
+
+main "$@"
