@@ -60,15 +60,39 @@ create_volume() {
     fi
 }
 start_database() {
-    # TODO (Week 2): run postgres container with the volume and network
-    log "TODO: start PostgreSQL container ${DB_CONTAINER:-sis-db}"
-}
+    local state
+    state="$(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null || echo "missing")"
 
+    if [[ "$state" == "true" ]]; then
+        log "Database container '${DB_CONTAINER}' is already running, skipping"
+    elif [[ "$state" == "false" ]]; then
+        docker start "$DB_CONTAINER" >/dev/null
+        log "Database container '${DB_CONTAINER}' restarted"
+    else
+        docker run -d \
+            --name "$DB_CONTAINER" \
+            --network "$NETWORK_NAME" \
+            -e POSTGRES_USER="$POSTGRES_USER" \
+            -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            -e POSTGRES_DB="$POSTGRES_DB" \
+            -v "${VOLUME_NAME}:/var/lib/postgresql" \
+            "$POSTGRES_IMAGE" >/dev/null
+        log "Database container '${DB_CONTAINER}' started"
+    fi
+}
 wait_for_database() {
-    # TODO (Week 2): loop with pg_isready until the DB accepts connections
-    log "TODO: wait for database readiness (pg_isready)"
+    local retries="${DB_WAIT_RETRIES:-30}"
+    log "Waiting for database to be ready..."
+    for ((i = 1; i <= retries; i++)); do
+        if docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+            log "Database is ready (attempt ${i}/${retries})"
+            return 0
+        fi
+        sleep 1
+    done
+    log "ERROR: database was not ready after ${retries} seconds"
+    exit 1
 }
-
 build_app_image() {
     # TODO (Week 2): docker build -t "$APP_IMAGE" "$PROJECT_ROOT"
     log "TODO: build application image ${APP_IMAGE:-sis-project-app}"
