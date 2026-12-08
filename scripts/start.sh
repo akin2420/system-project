@@ -99,10 +99,20 @@ build_app_image() {
     log "Application image built"
 }
 run_app() {
-    # TODO (Week 2): docker run the app container on the same network
-    log "TODO: run application container"
-}
+    # Remove an old app container first so the script stays idempotent.
+    docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
 
+    log "Running application container '${APP_CONTAINER}'..."
+    docker run --rm \
+        --name "$APP_CONTAINER" \
+        --network "$NETWORK_NAME" \
+        -e DB_HOST="$DB_CONTAINER" \
+        -e DB_PORT="$POSTGRES_PORT" \
+        -e DB_USER="$POSTGRES_USER" \
+        -e DB_PASSWORD="$POSTGRES_PASSWORD" \
+        -e DB_NAME="$POSTGRES_DB" \
+        "${APP_IMAGE}:${APP_TAG}" "$@"
+}
 main() {
     log "Starting SIS environment..."
     load_env
@@ -111,8 +121,8 @@ main() {
     start_database
     wait_for_database
     build_app_image
-    run_app
-    log "Done."
+    run_app --help
+    log "SIS environment is up."
 }
 
 main "$@"
