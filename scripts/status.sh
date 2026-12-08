@@ -34,12 +34,30 @@ container_status() {
     fi
     printf "  %-20s %s\n" "$name" "$status"
 }
+
 exists() {
     local kind="$1" name="$2"
     if docker "$kind" inspect "$name" >/dev/null 2>&1; then
         printf "  %-20s %s\n" "$name" "exists"
     else
         printf "  %-20s %s\n" "$name" "missing"
+    fi
+}
+
+db_ready() {
+    if docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; then
+        printf "  %-20s %s\n" "$DB_CONTAINER" "accepting connections"
+    else
+        printf "  %-20s %s\n" "$DB_CONTAINER" "not ready"
+    fi
+}
+
+image_status() {
+    local image="${APP_IMAGE}:${APP_TAG}"
+    if docker image inspect "$image" >/dev/null 2>&1; then
+        printf "  %-20s %s\n" "$image" "built"
+    else
+        printf "  %-20s %s\n" "$image" "not built"
     fi
 }
 
@@ -53,6 +71,10 @@ main() {
     exists network "$NETWORK_NAME"
     echo "Volume:"
     exists volume "$VOLUME_NAME"
+    echo "Database:"
+    db_ready
+    echo "Image:"
+    image_status
 }
 
 main "$@"
