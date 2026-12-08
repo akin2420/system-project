@@ -43,8 +43,12 @@ load_env() {
 }
 
 create_network() {
-    # TODO (Week 2): docker network create if it does not exist
-    log "TODO: create network ${NETWORK_NAME:-sis-net}"
+    if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+        log "Network '${NETWORK_NAME}' already exists, skipping"
+    else
+        docker network create --driver bridge "$NETWORK_NAME" >/dev/null
+        log "Network '${NETWORK_NAME}' created"
+    fi
 }
 
 create_volume() {
