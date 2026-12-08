@@ -94,10 +94,10 @@ wait_for_database() {
     exit 1
 }
 build_app_image() {
-    # TODO (Week 2): docker build -t "$APP_IMAGE" "$PROJECT_ROOT"
-    log "TODO: build application image ${APP_IMAGE:-sis-project-app}"
+    log "Building application image '${APP_IMAGE}:${APP_TAG}'..."
+    docker build -t "${APP_IMAGE}:${APP_TAG}" "$PROJECT_ROOT"
+    log "Application image built"
 }
-
 run_app() {
     # TODO (Week 2): docker run the app container on the same network
     log "TODO: run application container"
