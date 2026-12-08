@@ -31,22 +31,30 @@ load_env() {
     fi
 }
 
-stop_containers() {
-    # TODO (Week 2): docker rm -f app and db containers if they exist
-    log "TODO: stop containers ${APP_CONTAINER:-sis-app} and ${DB_CONTAINER:-sis-db}"
+remove_container() {
+    local name="$1"
+    if docker inspect "$name" >/dev/null 2>&1; then
+        docker rm -f "$name" >/dev/null
+        log "Container '${name}' stopped and removed"
+    else
+        log "Container '${name}' does not exist, skipping"
+    fi
 }
-
 remove_network() {
-    # TODO (Week 2): docker network rm if it exists
-    log "TODO: remove network ${NETWORK_NAME:-sis-net}"
+    if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+        docker network rm "$NETWORK_NAME" >/dev/null
+        log "Network '${NETWORK_NAME}' removed"
+    else
+        log "Network '${NETWORK_NAME}' does not exist, skipping"
+    fi
 }
-
 main() {
     log "Stopping SIS environment..."
     load_env
-    stop_containers
+    remove_container "$APP_CONTAINER"
+    remove_container "$DB_CONTAINER"
     remove_network
-    log "Done."
+     log "Done. Volume '${VOLUME_NAME}' is kept (data is safe)."
 }
 
 main "$@"
