@@ -41,17 +41,20 @@ remove_container() {
     fi
 }
 remove_network() {
-    # TODO (Week 2): docker network rm if it exists
-    log "TODO: remove network ${NETWORK_NAME:-sis-net}"
+    if docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
+        docker network rm "$NETWORK_NAME" >/dev/null
+        log "Network '${NETWORK_NAME}' removed"
+    else
+        log "Network '${NETWORK_NAME}' does not exist, skipping"
+    fi
 }
-
 main() {
     log "Stopping SIS environment..."
     load_env
     remove_container "$APP_CONTAINER"
     remove_container "$DB_CONTAINER"
     remove_network
-    log "Done."
+     log "Done. Volume '${VOLUME_NAME}' is kept (data is safe)."
 }
 
 main "$@"
