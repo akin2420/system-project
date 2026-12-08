@@ -52,10 +52,13 @@ create_network() {
 }
 
 create_volume() {
-    # TODO (Week 2): docker volume create if it does not exist
-    log "TODO: create volume ${VOLUME_NAME:-sis-pgdata}"
+    if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
+        log "Volume '${VOLUME_NAME}' already exists, skipping"
+    else
+        docker volume create "$VOLUME_NAME" >/dev/null
+        log "Volume '${VOLUME_NAME}' created"
+    fi
 }
-
 start_database() {
     # TODO (Week 2): run postgres container with the volume and network
     log "TODO: start PostgreSQL container ${DB_CONTAINER:-sis-db}"
