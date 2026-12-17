@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh sis
+
+  build-and-test:
+    name: Build and test (C++)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:latest
+        env:
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: sis_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sis_user -d sis_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: sis_user
+      DB_PASSWORD: ci_password
+      DB_NAME: sis_db
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libpqxx-dev libgtest-dev
+      - name: Build
+        run: |
+          cmake -S . -B build
+          cmake --build build -j"$(nproc)"
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t sis-project-app:ci .
+      - name: Smoke test
+        run: docker run --rm sis-project-app:ci --help

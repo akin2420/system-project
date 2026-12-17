@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(StudentInformationSystem VERSION 0.3.0 LANGUAGES CXX)
+project(StudentInformationSystem VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,6 +33,10 @@ if(BUILD_TESTS)
     add_executable(unit_tests tests/test_validator.cpp tests/test_args.cpp)
     target_link_libraries(unit_tests PRIVATE sis_core GTest::gtest_main)
 
+    add_executable(integration_tests tests/test_repository.cpp)
+    target_link_libraries(integration_tests PRIVATE sis_core GTest::gtest_main)
+
     include(GoogleTest)
     gtest_discover_tests(unit_tests)
+    gtest_discover_tests(integration_tests)
 endif()
