@@ -121,7 +121,7 @@ main() {
     start_database
     wait_for_database
     build_app_image
-    run_app --help
+    run_app list
     log "SIS environment is up."
 }
 
