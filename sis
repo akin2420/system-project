@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# sis - Runs one Student Information System command inside the app container.
+#
+# Examples:
+#   ./sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+#   ./sis list
+#   ./sis update --id 1001 --email ali.yilmaz@school.edu
+#   ./sis delete --id 1001
+#
+# Requires ./scripts/start.sh to be run first.
+
+set -euo pipefail
+
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${PROJECT_ROOT}/.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+    echo "[sis] ERROR: ${ENV_FILE} not found. Copy .env.example to .env first." >&2
+    exit 1
+fi
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
+
+if [[ "$(docker inspect -f '{{.State.Running}}' "$DB_CONTAINER" 2>/dev/null || true)" != "true" ]]; then
+    echo "[sis] ERROR: database container '${DB_CONTAINER}' is not running. Run ./scripts/start.sh first." >&2
+    exit 1
+fi
+
+mkdir -p "${PROJECT_ROOT}/logs"
+
+docker run --rm \
+    --network "$NETWORK_NAME" \
+    --user "$(id -u):$(id -g)" \
+    -v "${PROJECT_ROOT}/logs:/app/logs" \
+    -v /etc/localtime:/etc/localtime:ro \
+    -e SIS_LOG_FILE=/app/logs/sis.log \
+    -e DB_HOST="$DB_CONTAINER" \
+    -e DB_PORT="$POSTGRES_PORT" \
+    -e DB_USER="$POSTGRES_USER" \
+    -e DB_PASSWORD="$POSTGRES_PASSWORD" \
+    -e DB_NAME="$POSTGRES_DB" \
+    "${APP_IMAGE}:${APP_TAG}" "$@"
